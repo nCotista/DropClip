@@ -41,7 +41,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref }}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -53,17 +53,38 @@ jobs:
       - name: Build release APK
         working-directory: apps/mobile
         run: flutter build apk --release
-      - name: Rename
+      - name: Rename & Generate CycloneDX 1.5 SBOM
         run: |
           mkdir -p out
           cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk out/DropClip-Android.apk
           # A copy named with the version, like DropClip-Setup-<v>.exe.
           v=$(grep -m1 '^version:' apps/mobile/pubspec.yaml | sed 's/^version: *//; s/+.*//')
           cp out/DropClip-Android.apk "out/DropClip-Android-$v.apk"
+          python3 - "$v" <<'PY'
+          import json, pathlib, re, sys
+          ver = sys.argv[1]
+          lock = pathlib.Path('apps/mobile/pubspec.lock').read_text()
+          pkgs = dict(re.findall(r'^  ([a-zA-Z0-9_]+):\n(?:    .*\n)*?    version: "([^"]+)"', lock, re.M))
+          sbom = {
+              'bomFormat': 'CycloneDX',
+              'specVersion': '1.5',
+              'version': 1,
+              'metadata': {'component': {'name': 'DropClip', 'version': ver, 'type': 'application'}},
+              'components': [
+                  {'type': 'library', 'name': k, 'version': pv, 'purl': f'pkg:pub/{k}@{pv}'}
+                  for k, pv in sorted(pkgs.items())
+              ],
+          }
+          raw = json.dumps(sbom, indent=2) + '\n'
+          pathlib.Path('out/sbom-dropclip.json').write_text(raw)
+          pathlib.Path(f'out/sbom-dropclip-{ver}.json').write_text(raw)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: DropClip-Android
-          path: out/DropClip-Android*.apk
+          path: |
+            out/DropClip-Android*.apk
+            out/sbom-dropclip*.json
       - name: Guard release tag
         id: guard
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
@@ -90,7 +111,9 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           make_latest: ${{ steps.guard.outputs.latest }}
-          files: out/DropClip-Android*.apk
+          files: |
+            out/DropClip-Android*.apk
+            out/sbom-dropclip*.json
 
   macos:
     name: macOS app
@@ -108,20 +131,31 @@ jobs:
       - name: Build release app
         working-directory: apps/desktop
         run: flutter build macos --release
-      - name: Zip the .app
+      - name: Verify Universal binary and package .zip & .dmg
         run: |
-          mkdir -p out
+          mkdir -p out out/dmg
           app=$(find apps/desktop/build/macos/Build/Products/Release -maxdepth 1 -name '*.app' | head -1)
           echo "app: $app"
-          lipo -archs "$app/Contents/MacOS/"* || true
+          archs=$(lipo -archs "$app/Contents/MacOS/"*)
+          echo "archs: $archs"
+          case "$archs" in
+            *x86_64*arm64*|*arm64*x86_64*) ;;
+            *) echo "::error::Expected Universal binary (x86_64 + arm64), got: $archs"; exit 1 ;;
+          esac
           # ditto keeps symlinks, permissions and extended attributes.
           ditto -c -k --sequesterRsrc --keepParent "$app" out/DropClip-macOS.zip
           v=$(grep -m1 '^version:' apps/desktop/pubspec.yaml | sed 's/^version: *//; s/+.*//')
           cp out/DropClip-macOS.zip "out/DropClip-macOS-$v.zip"
+          ditto "$app" "out/dmg/$(basename "$app")"
+          ln -s /Applications out/dmg/Applications
+          hdiutil create -volname "DropClip $v" -srcfolder out/dmg -ov -format UDZO out/DropClip-macOS.dmg
+          cp out/DropClip-macOS.dmg "out/DropClip-macOS-$v.dmg"
       - uses: actions/upload-artifact@v4
         with:
           name: DropClip-macOS
-          path: out/DropClip-macOS*.zip
+          path: |
+            out/DropClip-macOS*.zip
+            out/DropClip-macOS*.dmg
       - name: Guard release tag
         id: guard
         if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
@@ -148,7 +182,9 @@ jobs:
         with:
           tag_name: ${{ inputs.tag || github.ref_name }}
           make_latest: ${{ steps.guard.outputs.latest }}
-          files: out/DropClip-macOS*.zip
+          files: |
+            out/DropClip-macOS*.zip
+            out/DropClip-macOS*.dmg
 
   ios:
     name: iOS app (unsigned)

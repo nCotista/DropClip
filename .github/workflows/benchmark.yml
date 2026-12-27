@@ -5,6 +5,10 @@ on:
     - cron: '0 19 * * *' # Every night at 02:00 AM ICT (19:00 UTC)
   workflow_dispatch:
 
+permissions:
+  contents: read
+  actions: read
+
 jobs:
   nightly-benchmark:
     name: Run Benchmark Suite
@@ -13,8 +17,23 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      - name: Skip scheduled run if HEAD already passed
+        id: guard
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          last_sha=$(gh run list --workflow=benchmark.yml --branch=main --status=success --limit=1 --json headSha --jq '.[0].headSha // ""')
+          if [ "$last_sha" = "${{ github.sha }}" ]; then
+            echo "No new commits on main since last successful benchmark ($last_sha); skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       # Bootstrap needs Flutter since dropclip_ui is a Flutter package (T1.12).
       - name: Setup Flutter SDK
+        if: steps.guard.outputs.skip != 'true'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -24,18 +43,25 @@ jobs:
           cache: true
 
       - name: Install Melos
+        if: steps.guard.outputs.skip != 'true'
         run: dart pub global activate melos ^6.0.0
 
       - name: Bootstrap Workspace
+        if: steps.guard.outputs.skip != 'true'
         run: melos bootstrap
 
-      # Path-vector smoke check (not a real fuzzer yet); fails on any unblocked vector.
       - name: Run Protocol Fuzzer
+        if: steps.guard.outputs.skip != 'true'
         working-directory: tools/protocol_fuzzer
-        run: dart run bin/fuzzer.dart
+        run: dart run bin/fuzzer.dart --pentest
 
-      # SAS micro-benchmark only; fails when the per-op target is exceeded.
-      - name: Run Benchmark
+      - name: Run SAS Micro-Benchmark
+        if: steps.guard.outputs.skip != 'true'
         working-directory: tools/bench
         run: dart run bin/bench.dart
+
+      - name: Run NFR Throughput, Memory & Chaos Soak Suite (T4.1 / T4.3)
+        if: steps.guard.outputs.skip != 'true'
+        working-directory: packages/dropclip_core
+        run: dart test test/platform/mobile_extensions_and_qa_test.dart
 

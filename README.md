@@ -24,7 +24,7 @@
 | Platform | Latest artifact | Install notes |
 |---|---|---|
 | **Windows 10/11** | [DropClip-Setup.exe](https://github.com/nCotista/DropClip/releases/latest/download/DropClip-Setup.exe) | Per-user install, no administrator rights. If SmartScreen warns: **More info → Run anyway**.<br>ติดตั้งระดับผู้ใช้ ไม่ต้องใช้สิทธิ์ผู้ดูแลระบบ |
-| **macOS 12+** | [DropClip-macOS.zip](https://github.com/nCotista/DropClip/releases/latest/download/DropClip-macOS.zip) | Unsigned build: right-click the app → **Open** the first time. Apple Silicon and Intel.<br>บิลด์ยังไม่ลงนาม: คลิกขวาที่แอป → **Open** ครั้งแรก |
+| **macOS 12+** | [DropClip-macOS.dmg](https://github.com/nCotista/DropClip/releases/latest/download/DropClip-macOS.dmg) · [.zip](https://github.com/nCotista/DropClip/releases/latest/download/DropClip-macOS.zip) | Unsigned Universal build: drag to **Applications**, then right-click → **Open** the first time. Apple Silicon and Intel.<br>บิลด์ Universal ยังไม่ลงนาม: ลากเข้า **Applications** แล้วคลิกขวา → **Open** ครั้งแรก |
 | **Android 10+** | [DropClip-Android.apk](https://github.com/nCotista/DropClip/releases/latest/download/DropClip-Android.apk) | Sideload the APK (debug-key signed); allow installs from unknown sources.<br>ติดตั้งแบบไซด์โหลด (ลงนามด้วย debug key) |
 | **iOS 15+** | [DropClip-iOS-unsigned.ipa](https://github.com/nCotista/DropClip/releases/latest/download/DropClip-iOS-unsigned.ipa) | Unsigned IPA; re-sign with Sideloadly or AltStore before installing.<br>ไฟล์ IPA ยังไม่ลงนาม ต้องลงนามใหม่ก่อนติดตั้ง |
 
@@ -54,7 +54,7 @@ DropClip is built on **platform-constrained honesty**: it does not pretend that 
 | Item | Details |
 |---|---|
 | Full project name | *DropClip: A Desktop-First Peer-to-Peer Clipboard Continuity and High-Throughput File Transfer System for Heterogeneous Personal Device Clusters* |
-| Current release | **v1.0.9** (15 November 2026) |
+| Current release | **v1.0.10** (15 November 2026) |
 | Wire protocol | **v1** (specification PROTO-DC-V2.0) |
 | Platforms | macOS 12+, Windows 10 (build 19041)+, Android 10 (API 29)+, iOS 15+ |
 | Stack | Flutter 3.47.9 / Dart, Swift, C++, Kotlin |
@@ -518,13 +518,13 @@ Additional gates: `melos run format` clean, `melos run analyze` with **0 issues*
 
 | Item | Status |
 |---|---|
-| **Current release** | **v1.0.9** — 15 November 2026 |
+| **Current release** | **v1.0.10** — 15 November 2026 |
 | **Tickets** | **34 / 34 done (100%)** |
 | **Spikes** | S0.1 cross-platform mTLS P-256 — done; S0.2 mobile background constraints — done with a documented exception |
 | **Gates** | **GATE-1, GATE-2, GATE-3, GATE-4 passed** |
 | **CI on `main`** | Passing: format, analyze, tests, fuzzer, secret scan |
 | **Documentation** | Aligned to SRS-DC-V1.2 and PROTO-DC-V2.0 |
-| **Artifacts** | Windows installer, macOS zip, Android APK, unsigned iOS IPA |
+| **Artifacts** | Windows installer, macOS DMG & zip, Android APK, unsigned iOS IPA, CycloneDX SBOM |
 
 ### Delivery phases
 
@@ -670,7 +670,7 @@ DropClip ยึดหลัก **Platform-Constrained Honesty** — ไม่ส
 | รายการ | รายละเอียด |
 |---|---|
 | ชื่อโครงการเต็ม | *DropClip: A Desktop-First Peer-to-Peer Clipboard Continuity and High-Throughput File Transfer System for Heterogeneous Personal Device Clusters* |
-| รุ่นปัจจุบัน | **v1.0.9** (15 พฤศจิกายน 2026) |
+| รุ่นปัจจุบัน | **v1.0.10** (15 พฤศจิกายน 2026) |
 | Wire Protocol | **v1** (ข้อกำหนด PROTO-DC-V2.0) |
 | แพลตฟอร์ม | macOS 12+, Windows 10 (build 19041)+, Android 10 (API 29)+, iOS 15+ |
 | เทคโนโลยี | Flutter 3.47.9 / Dart, Swift, C++, Kotlin |
@@ -1134,13 +1134,13 @@ dart run bin/bench.dart
 
 | รายการ | สถานะ |
 |---|---|
-| **รุ่นปัจจุบัน** | **v1.0.9** — 15 พฤศจิกายน 2026 |
+| **รุ่นปัจจุบัน** | **v1.0.10** — 15 พฤศจิกายน 2026 |
 | **Tickets** | **34 / 34 เสร็จ (100%)** |
 | **Spikes** | S0.1 cross-platform mTLS P-256 — เสร็จ; S0.2 ข้อจำกัดเบื้องหลังบนมือถือ — เสร็จพร้อมบันทึกข้อยกเว้น |
 | **Gates** | **ผ่าน GATE-1, GATE-2, GATE-3 และ GATE-4** |
 | **CI บน `main`** | ผ่าน: format, analyze, test, fuzzer และ secret scan |
 | **เอกสาร** | สอดคล้องกับ SRS-DC-V1.2 และ PROTO-DC-V2.0 |
-| **ไฟล์แจกจ่าย** | Windows installer, macOS zip, Android APK และ iOS IPA แบบ unsigned |
+| **ไฟล์แจกจ่าย** | Windows installer, macOS DMG & zip, Android APK, iOS IPA แบบ unsigned และ CycloneDX SBOM |
 
 ### เฟสการส่งมอบ
 
