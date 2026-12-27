@@ -1,6 +1,6 @@
 # DropClip — Bug Report and Test Cases
 
-Bugs were found by reading the code of v1.0.6 and proven with automated tests. Status below is for `main` after v1.0.9.
+Bugs were found by reading the code of v1.0.6 and proven with automated tests. Status below is for `main` as shipped in v1.0.10.
 
 Part 1 lists the bugs. Part 2 is a set of manual test cases for the whole app (PC, Android, iPhone).
 
@@ -12,7 +12,7 @@ Part 1 lists the bugs. Part 2 is a set of manual test cases for the whole app (P
 |---|---|---|---|---|
 | BUG-01 | High | Phone app, receiving files | Phone answers "complete" to a transfer whose file never arrived | Fixed in v1.0.7 |
 | BUG-02 | High | Phone app, receiving files | A cut-off upload is answered with `state: complete` | Fixed in v1.0.7 |
-| BUG-03 | Medium | PC and phone, receiving files | Two files with the same name arriving at the same time break each other | Fixed after v1.0.9 (this change) |
+| BUG-03 | Medium | PC and phone, receiving files | Two files with the same name arriving at the same time break each other | Fixed in v1.0.10 |
 
 ### BUG-01 — Phone confirms a transfer that never arrived
 

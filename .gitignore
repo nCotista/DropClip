@@ -10,9 +10,12 @@ local.properties
 *.dill
 *.vm
 
-# Melos
+# Melos & Library Lockfiles (app lockfiles under apps/*/pubspec.lock remain trackable)
 .melos/
 melos_*.log
+/pubspec.lock
+packages/*/pubspec.lock
+tools/*/pubspec.lock
 
 # Sensitive Files & Cryptographic Secrets (Strict: DropClip NFR-S02)
 *.pem
@@ -59,3 +62,4 @@ test-results/
 logs/
 *.stackdump
 
+skill.md
