@@ -1,17 +1,16 @@
-import 'dart:convert';
 import 'dart:ffi';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:dropclip_core/dropclip_core.dart';
 import 'package:ffi/ffi.dart';
+import 'package:flutter/services.dart';
 
 /// OS secure storage for the identity key and the Trusted Store key (§4.2,
 /// NFR-S02): nothing is written to disk in plaintext.
 ///
 /// Not unit-tested: it needs a real Windows/macOS user session.
 SecureKeyStore osKeyStore(Directory dir) =>
-    Platform.isWindows ? DpapiKeyStore(dir) : MacKeychainKeyStore();
+    Platform.isWindows ? DpapiKeyStore(dir) : const MacKeychainKeyStore();
 
 /// Windows: DPAPI `CryptProtectData` (CurrentUser scope), one blob per key
 /// under [dir].
@@ -95,28 +94,24 @@ typedef _CryptNative = Int32 Function(Pointer<_Blob>, Pointer<Void>,
 typedef _CryptDart = int Function(Pointer<_Blob>, Pointer<Void>, Pointer<_Blob>,
     Pointer<Void>, Pointer<Void>, int, Pointer<_Blob>);
 
-/// macOS: login Keychain generic passwords via `/usr/bin/security`.
+/// macOS: login Keychain generic passwords via native `Security.framework`
+/// (`dropclip/keychain` channel in `dropclip_macos`) so secrets never enter
+/// CLI `argv` or `ps` output.
 class MacKeychainKeyStore implements SecureKeyStore {
-  static const _account = 'dropclip';
+  static const _defaultChannel = MethodChannel('dropclip/keychain');
+  final MethodChannel _channel;
+
+  const MacKeychainKeyStore([this._channel = _defaultChannel]);
 
   @override
-  Future<Uint8List?> read(String key) async {
-    final r = await Process.run('/usr/bin/security',
-        ['find-generic-password', '-a', _account, '-s', key, '-w']);
-    if (r.exitCode != 0) return null;
-    return base64Decode((r.stdout as String).trim());
-  }
+  Future<Uint8List?> read(String key) =>
+      _channel.invokeMethod<Uint8List>('read', {'key': key});
 
   @override
-  Future<void> write(String key, Uint8List value) async {
-    final r = await Process.run('/usr/bin/security', [
-      'add-generic-password', '-U', '-a', _account, '-s', key, //
-      '-w', base64Encode(value),
-    ]);
-    if (r.exitCode != 0) throw StateError('Keychain write failed: ${r.stderr}');
-  }
+  Future<void> write(String key, Uint8List value) =>
+      _channel.invokeMethod<void>('write', {'key': key, 'value': value});
 
   @override
-  Future<void> delete(String key) => Process.run('/usr/bin/security',
-      ['delete-generic-password', '-a', _account, '-s', key]);
+  Future<void> delete(String key) =>
+      _channel.invokeMethod<void>('delete', {'key': key});
 }

@@ -18,6 +18,7 @@ public class DropClipMacosPlugin: NSObject, FlutterPlugin, FlutterStreamHandler 
             name: "dropclip/clipboard/events", binaryMessenger: registrar.messenger
         ).setStreamHandler(instance)
         FilePickerHandler.register(with: registrar)
+        KeychainHandler.register(with: registrar)
     }
 
     public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {

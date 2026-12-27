@@ -1,7 +1,8 @@
-# Files and directories created by Flutter/Dart
+# Files and directories created by Flutter/Dart & SwiftPM
 .dart_tool/
 .packages
 build/
+.build/
 .gradle/
 .kotlin/
 local.properties
@@ -10,12 +11,11 @@ local.properties
 *.dill
 *.vm
 
-# Melos & Library Lockfiles (app lockfiles under apps/*/pubspec.lock remain trackable)
+# Melos & Generated Lockfiles
 .melos/
 melos_*.log
-/pubspec.lock
-packages/*/pubspec.lock
-tools/*/pubspec.lock
+pubspec_overrides.yaml
+pubspec.lock
 
 # Sensitive Files & Cryptographic Secrets (Strict: DropClip NFR-S02)
 *.pem
