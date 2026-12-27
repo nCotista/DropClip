@@ -1,5 +1,6 @@
 library dropclip_transfer;
 
+export 'src/file_quarantine.dart';
 export 'src/resumable_checkpoint_store.dart';
 export 'src/streaming_file_engine.dart';
 

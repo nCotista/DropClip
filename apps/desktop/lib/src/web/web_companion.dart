@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:crypto/crypto.dart';
 import 'package:dropclip_clipboard/dropclip_clipboard.dart';
 import 'package:dropclip_protocol/dropclip_protocol.dart';
+import 'package:dropclip_transfer/dropclip_transfer.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shelf/shelf.dart';
 
@@ -335,6 +336,7 @@ class WebCompanion {
       }
       await part.rename(target.path);
       promoted = true;
+      await markReceivedFileUntrusted(target);
       onReceived?.call('📎 $saved', s.name);
       return _json(200, {'saved': saved});
     } on Object {

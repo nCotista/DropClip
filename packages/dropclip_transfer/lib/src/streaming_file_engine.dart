@@ -276,6 +276,7 @@ class StreamingFileReceiver {
         await wanted.parent.create(recursive: true);
         final target = await freeNameFor(wanted);
         await partFile.rename(target.path);
+        await markReceivedFileUntrusted(target);
         return target;
       });
     }
